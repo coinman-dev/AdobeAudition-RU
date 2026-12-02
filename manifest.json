@@ -1,10 +1,10 @@
 {
     "schema":  1,
     "name":  "AdobeAudition-RU",
-    "version":  "1.0.0",
-    "tag":  "v1.0.0",
+    "version":  "1.1.0",
+    "tag":  "v1.1.0",
     "language":  "ru_RU",
-    "translatedFor":  "26.5.0.82",
+    "translatedFor":  "27.0.0.67",
     "minAudition":  "26.0",
     "files":  [
                   {
@@ -12,16 +12,16 @@
                       "type":  "dictionary",
                       "target":  "dict/ru_RU/zdictionary_AUDT_ru_RU.dat",
                       "baseline":  "dict/en_US/zdictionary_AUDT_en_US.dat",
-                      "size":  1618568,
-                      "sha256":  "FB3592FA4F1445EDA3689C5829A7C8CFD522FD116612C2363C18BDEAD9BE738B"
+                      "size":  1637806,
+                      "sha256":  "584C84D556CD6675AFD9DC95F3EF2BEFD88CA24C2C32BB68B1AE19A0292612E9"
                   },
                   {
                       "path":  "ru_RU/dva_ru_RU.dict",
                       "type":  "dictionary",
                       "target":  "dict/ru_RU/dva_ru_RU.dict",
                       "baseline":  "dict/en_US/dva_en_US.dict",
-                      "size":  777933,
-                      "sha256":  "A79135441C937FAE42142B6D688C5FEACDBD00B5E8E08A450FD74D6BC2F9A63E"
+                      "size":  789574,
+                      "sha256":  "D5513E1D4DDD77DCFED165119AD7017C98EF9AC7D910DB20E79991127C8941AA"
                   },
                   {
                       "path":  "learn-panel/content/ru_ru/stringtable.txt",

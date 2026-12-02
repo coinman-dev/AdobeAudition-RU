@@ -17,7 +17,7 @@ param(
     # SemVer: 1.0.0 или предварительная версия 0.1.0-beta.
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z][0-9A-Za-z\.]*)?$')][string]$Version,
     # Сборка Audition, для которой сделан перевод (информационно).
-    [string]$TranslatedFor = '26.5.0.82',
+    [string]$TranslatedFor = '27.0.0.67',
     # Минимальная версия Audition.
     [string]$MinAudition = '26.0'
 )

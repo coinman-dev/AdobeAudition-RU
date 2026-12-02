@@ -19,7 +19,7 @@ irm https://github.com/coinman-dev/AdobeAudition-RU/releases/latest/download/Ins
 Or download [`Install-AuditionRU.ps1`](https://github.com/coinman-dev/AdobeAudition-RU/releases/latest/download/Install-AuditionRU.ps1) from the latest release and choose *Run with PowerShell*. The script asks for administrator rights and opens a menu:
 
 ```text
-  Adobe Audition 2026 26.5.0.82
+  Adobe Audition 2027 27.0.0.67
   Interface language: English (en_US)
   Russian language:   not installed
   DLL patch:          not applied (original DLL)
@@ -32,7 +32,7 @@ Or download [`Install-AuditionRU.ps1`](https://github.com/coinman-dev/AdobeAudit
 
 Close Adobe Audition before installing or switching the language.
 
-Installation puts the Russian language menu into the Audition folder: `AdobeAudition-RU\AdobeAudition-RU.cmd` (usually `C:\Program Files\Adobe\Adobe Audition 2026\AdobeAudition-RU\AdobeAudition-RU.cmd`). Double-click it to switch the language, update the translation or remove the Russian language. There is no need to download the script again.
+Installation puts the Russian language menu into the Audition folder: `AdobeAudition-RU\AdobeAudition-RU.cmd` (usually `C:\Program Files\Adobe\Adobe Audition 2027\AdobeAudition-RU\AdobeAudition-RU.cmd`). Double-click it to switch the language, update the translation or remove the Russian language. There is no need to download the script again.
 
 If your antivirus blocks `powershell.exe`, see [Antivirus](#antivirus).
 
@@ -51,6 +51,8 @@ Audition has no `.langpack` file and no language menu. Three things decide the l
 **Why the DLL is touched.** `app::SetLocalePref` in `AuApplication.dll` checks the language against a built-in list: de, en, es, fr, it, ja, ko, pt_BR, zh_CN. Any other language, including `ru_RU`, is silently replaced with `en_US`. The script finds this check through the function export and a characteristic byte sequence (`jne` + `lea rdx, "en_US"`), not a fixed address. It then replaces the `lea` with a short `jmp`, so the selected language is kept. On any version where the sequence is found exactly once, exactly 2 bytes change. If it is not found, the script changes nothing and says so.
 
 **Any 2026+ version.** Dictionaries are built from the keys of the installed version's English dictionary. Strings the translation does not have (new features) stay in English, so raw `$$$/...` keys never appear. The script reports how much of the interface is translated.
+
+**Builds with Russian in place of another language.** Some Audition builds put Russian text into another language's folder, such as `dict\de_DE`, and the menu shows it as Deutsch. The script leaves those files alone: it adds a separate `ru_RU` and switches to it, and removal returns the previous language.
 
 ## What changes and how to undo it
 
@@ -123,6 +125,7 @@ The *Audition Learn* panel is a separate signed Adobe CEP extension. Tested on A
 
 ## Translation
 
+- About 200 strings added in Audition 2027 (27.0) were translated in the same style: effect descriptions, the *Adobe Audition Portal* and *Audition Learn* (UXP) panels, *Audio Leveling*, beta features. On 27.0.0.67 the translation has every interface string.
 - About 5,000 new Audition 2026 strings were translated from scratch. Format, standard, brand, error-code, key and MIDI controller names stay in Latin script.
 - The 2023 community translation was fully reviewed, and about 3,750 strings were corrected. Strings from Adobe's official translation (`dva_ru_RU`) were kept.
 - Menu, panel and command names are consistent across the interface, including the keyboard shortcut editor.

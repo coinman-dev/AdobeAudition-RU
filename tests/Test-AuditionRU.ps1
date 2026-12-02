@@ -2,10 +2,14 @@
 # Проверки Install-AuditionRU.ps1 без прав администратора и без изменений в системе:
 # функции берутся из скрипта через AST, установка/переключение/удаление выполняются
 # на копии папки Audition во временном каталоге (tmp\), реестр и сеть заменены заглушками.
-# Для проверок с DLL нужен установленный Adobe Audition 2026 (иначе они пропускаются).
+# Для проверок с DLL нужен установленный Adobe Audition 2026+ (иначе они пропускаются);
+# без -AuditionPath берётся самая новая из стандартных папок.
 [CmdletBinding()]
-param([string]$AuditionPath = 'C:\Program Files\Adobe\Adobe Audition 2026')
+param([string]$AuditionPath)
 $ErrorActionPreference = 'Stop'
+if (-not $AuditionPath) {
+    $AuditionPath = @('2027', '2026' | ForEach-Object { "C:\Program Files\Adobe\Adobe Audition $_" } | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'AuApplication.dll') }) + 'C:\Program Files\Adobe\Adobe Audition 2026' | Select-Object -First 1
+}
 $auditionDir = $AuditionPath
 $root = Split-Path $PSScriptRoot -Parent
 $script:checks = 0
@@ -54,9 +58,9 @@ try {
     Assert ($mergedText -eq "`"`$`$`$/A/One=Один \`"кавычки\`"`"`r`n`"`$`$`$/A/Case=Нижний`"`r`n`"`$`$`$/A/CASE=Верхний`"`r`n`"`$`$`$/A/New=New string`"`r`n`"`$`$`$/A/Old=Старая`"`r`n") 'Merge keeps the English key order, case-sensitive keys, escaped quotes, English fallback and appends translation-only keys'
     Assert ($stat.Total -eq 4 -and $stat.Translated -eq 3 -and $stat.Extra -eq 1) 'Merge statistics: 3 of 4 translated, 1 translation-only key'
     $repoDict = Read-ZDictionary (Join-Path $root 'ru_RU\zdictionary_AUDT_ru_RU.dat')
-    Assert ($repoDict.Order.Count -eq 14991 -and $repoDict.Map.ContainsKey('$$$/ngl/mainmenu/help/sign_in')) 'The Audition dictionary has 14988 strings plus 3 licensing menu strings'
+    Assert ($repoDict.Order.Count -eq 15124 -and $repoDict.Map.ContainsKey('$$$/ngl/mainmenu/help/sign_in')) 'The Audition dictionary has 15124 strings (26.5 and 27.0 keys plus 3 licensing menu strings)'
     $repoDva = Read-ZDictionary (Join-Path $root 'ru_RU\dva_ru_RU.dict')
-    Assert ($repoDva.Order.Count -eq 7686) 'The DVA dictionary in the repository has 7686 strings'
+    Assert ($repoDva.Order.Count -eq 7757) 'The DVA dictionary in the repository has 7757 strings (26.5 and 27.0 keys)'
 
     # --- AMT\application.xml ---------------------------------------------------------------
     $amtDir = Join-Path $tmp 'amt'; $null = New-Item -ItemType Directory -Force -Path (Join-Path $amtDir 'AMT')
@@ -201,15 +205,21 @@ $lines = foreach ($k in $PSBoundParameters.Keys) { "$k=$($PSBoundParameters[$k])
         for ($i = 0; $i -lt $dll.Length; $i++) { if ($dll[$i] -ne $o[$i]) { $diff++ } }
         Assert ($diff -eq 2) 'Exactly 2 bytes differ between the original and patched DLL'
         $info = Get-AuditionInfo -Dir $auditionDir
-        if ($info -and [string]$info.Version -eq '26.5.0.82') {
-            Assert ($origHash -eq 'F79EA12D49A3C2D744BDD8ED7F0D7D2AF844A2C3A2D134DE73EC06769F0EEA33') 'Known original AuApplication.dll 26.5.0.82'
-            Assert ((Get-BytesSha256 $dll) -eq '445663D683A6A7BEBF6E37ECE5A2D61AA75B776C81068FFBB16576F8A32557F0') 'Patched DLL equals the manually verified 26.5.0.82 patch'
+        # Проверенные вручную пары «исходная — исправленная» (SHA256) для известных сборок.
+        $knownDll = @{
+            '26.5.0.82' = @('F79EA12D49A3C2D744BDD8ED7F0D7D2AF844A2C3A2D134DE73EC06769F0EEA33', '445663D683A6A7BEBF6E37ECE5A2D61AA75B776C81068FFBB16576F8A32557F0')
+            '27.0.0.67' = @('895054293EAB1320F8FC330ACFA32F71B1B4EADE5CFC2DFE09711B8A5C0A9D09', '5C2E60F13224507DC10DC8B065B3602BD9DDFF9C692D88DDF1E0EF317BD323B2')
+        }
+        if ($info -and $knownDll.ContainsKey([string]$info.Version)) {
+            $pair = $knownDll[[string]$info.Version]
+            Assert ($origHash -eq $pair[0]) "Known original AuApplication.dll $($info.Version)"
+            Assert ((Get-BytesSha256 $dll) -eq $pair[1]) "Patched DLL equals the manually verified $($info.Version) patch"
         }
         Set-LocalePatch $dll (Find-LocalePatch $dll) -Undo
         Assert ((Get-BytesSha256 $dll) -eq $origHash) 'Undo restores the original bytes exactly'
 
         # Копия Audition: exe, исходная DLL, AMT, английские словари, справка, обучающая панель.
-        $fake = Join-Path $tmp 'Adobe Audition 2026'
+        $fake = Join-Path $tmp (Split-Path $auditionDir -Leaf)
         foreach ($rel in 'Adobe Audition.exe', 'PlugPlug.dll', 'AMT\application.xml', 'dict\en_US\zdictionary_AUDT_en_US.dat', 'dict\en_US\dva_en_US.dict') {
             $dest = Join-Path $fake $rel; $null = New-Item -ItemType Directory -Force -Path (Split-Path $dest)
             Copy-Item -LiteralPath (Join-Path $auditionDir $rel) -Destination $dest
@@ -240,7 +250,9 @@ $lines = foreach ($k in $PSBoundParameters.Keys) { "$k=$($PSBoundParameters[$k])
         Assert ((Get-Sha256 (Join-Path $fake 'AdobeAudition-RU\backup\AuApplication.dll')) -eq $dllBefore) 'The original DLL is kept in AdobeAudition-RU\backup'
         Assert ((Get-Content -Raw -LiteralPath (Join-Path $fake 'AdobeAudition-RU\backup\dict\ru_RU\zdictionary_AUDT_ru_RU.dat')) -eq 'foreign') 'A previous ru_RU dictionary is moved to backup, not deleted'
         $enKeys = (Read-ZDictionary (Join-Path $fake 'dict\en_US\zdictionary_AUDT_en_US.dat')).Order; $ruInst = Read-ZDictionary $foreign
-        Assert (@($enKeys | Where-Object { -not $ruInst.Map.ContainsKey($_) }).Count -eq 0 -and $ruInst.Order.Count -eq $enKeys.Count + 3) 'The installed dictionary has every key of this Audition version plus the licensing menu strings'
+        $enSet = New-Object 'Collections.Generic.HashSet[string]' (, [string[]]$enKeys)
+        $onlyRu = @($repoDict.Order | Where-Object { -not $enSet.Contains($_) })
+        Assert (@($enKeys | Where-Object { -not $ruInst.Map.ContainsKey($_) }).Count -eq 0 -and $ruInst.Order.Count -eq $enKeys.Count + $onlyRu.Count -and $onlyRu -contains '$$$/ngl/mainmenu/help/sign_in') 'The installed dictionary has every key of this Audition version plus the translation-only strings'
         Assert ((Get-ChildItem -LiteralPath (Join-Path $fake 'HelpCfg\ru_RU') -Filter *.helpcfg).Count -ge 1 -and (Get-Content -Raw -LiteralPath (Get-ChildItem (Join-Path $fake 'HelpCfg\ru_RU\*.helpcfg'))[0].FullName) -match 'helpmapPath="ru/') 'HelpCfg\ru_RU points to the Russian help'
         Assert ($state.originalLanguage -eq 'en_US' -and $state.packVersion -eq $m.version) 'The state remembers the original language and the translation version'
         $copy = Join-Path $fake 'AdobeAudition-RU\Install-AuditionRU.ps1'; $cmdFile = Join-Path $fake 'AdobeAudition-RU\AdobeAudition-RU.cmd'

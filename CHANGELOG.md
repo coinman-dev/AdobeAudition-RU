@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 — 2026-12-02
+
+Translation updated for Adobe Audition 2027 (27.0.0.67).
+
+- About 200 strings added in Audition 2027 were translated in the style and terminology of the existing translation: effect descriptions in the Effects browser, the new UXP *Adobe Audition Portal* and *Audition Learn* panels, *Audio Leveling* (formerly *Volume Rider*), Content Credentials messages, script warning, beta features. On 27.0.0.67 the translation covers every interface string.
+- Strings of Audition 2026 stay in the package, so 26.x keeps its full translation.
+- `AuApplication.dll` 27.0.0.67: the patch location is found by the same byte pattern; the original and patched hashes are recorded in the tests.
+- The tests use the newest installed Audition (2027, then 2026) when `-AuditionPath` is not given.
+- README: builds that put Russian text into another language's folder (for example `dict\de_DE`) are left untouched; the script adds a separate `ru_RU`.
+- The script is unchanged.
+
 ## 1.0.0 — 2026-09-23
 
 First stable release. The script and the translation are the same as in 0.1.3-beta. Install, language switch, removal and the menu in the Audition folder were verified on a real Audition 26.5 installation, including the one-line install (`irm | iex`) with Avast running.
